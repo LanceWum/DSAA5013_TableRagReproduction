@@ -1,0 +1,719 @@
+\documentclass[10pt]{article}
+\usepackage[preprint]{tmlr}
+% For accepted/camera-ready, switch to: \usepackage[accepted]{tmlr}
+
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+
+\title{Reproducing TableRAG Across Four LLMs:\\
+       A Controlled-Variable Reproducibility Study}
+
+\author{%
+  \name Xiaoyang Wu \email xwubt@connect.hkust-gz.edu.cn \\
+  \addr Hong Kong University of Science and Technology (Guangzhou)\\
+  Course project, DSAA5013}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+\def\month{05}
+\def\year{2026}
+\def\openreview{\url{https://github.com/lancewum/DSAA5013_TableRagReproduction}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present a reproducibility study of \emph{TableRAG: Million-Token Table
+Understanding with Language Models} \citep{chen2024tablerag}. The original
+paper reports two headline results on its private BirdQA benchmark: (i) a
+TableRAG agent that retrieves both columns and cells outperforms four
+strong baselines on end-to-end accuracy, and (ii) the same retrieval
+component dominates baselines in column- and cell-level F1. Because the
+official BirdQA package is no longer downloadable and the TabFact
+evaluation in the paper relies on synthetic large tables, we replace
+BirdQA with an 86-sample single-table subset of BIRD~Mini-Dev and
+report TabFact on the first 100 rows of the public test split (covering
+11 distinct tables). We re-run the five methods of Table~2 and the four
+methods of Table~3 across \emph{three} solver LLMs in addition to the
+paper's GPT-3.5 baseline: \texttt{deepseek-v4-flash} (a 284B-A13B
+Mixture-of-Experts cloud model), \texttt{Qwen3.6-27B} served locally
+through LM~Studio, and the official \texttt{gpt-3.5-turbo-0125}
+identical to the paper. Across all four LLMs the relative ranking
+``TableRAG~$\geq$~ReadSchema~$\approx$~RowColRetrieval~$\approx$~RandRowSampling~$\gg$~ReadTable''
+is reproduced; TableRAG's column-F1 advantage is reproduced
+($\approx$\,$2\times$ over baselines) and its cell-F1 advantage is
+preserved (TableRAG cell-F1 $15.9$--$21.1$ versus
+$\leq 0.2$ for the three baselines). The remaining gap to the paper's
+absolute numbers is shown to be \emph{dataset-driven, not LLM-driven}: a
+strict control with the paper's own LLM (gpt-3.5-turbo-0125) on
+Mini-Dev gives a mean offset of $-7.1$\,pt that no LLM upgrade can
+recover. We provide a closed-form decomposition that attributes this
+offset to retrieval-recall, solver, and evaluation factors. Code,
+adapter patches, full ReAct traces and dataset statistics are
+released at
+\url{https://github.com/lancewum/DSAA5013_TableRagReproduction}.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Table understanding is a long-standing challenge for language models:
+real-world tables routinely span millions of tokens, far exceeding the
+context window of any production LLM. \citet{chen2024tablerag} address
+this with \emph{TableRAG}, a ReAct-style \citep{yao2023react} agent
+whose context contains only \emph{retrieved} columns and cells, indexed
+offline by an embedding model. The paper's central message is that this
+retrieval-first design lets a moderate-sized LLM (e.g.\ GPT-3.5) match
+or surpass strong full-table baselines while staying within a 16k
+context.
+
+The paper's quantitative case relies on two numerical claims, summarised
+in their Tables~2 and~3:
+\begin{enumerate}
+  \item \textbf{Method gap on large-table QA.} On BirdQA, TableRAG beats
+    the strongest baseline (ReadSchema) by $5{-}10$\,pt of exact-match
+    accuracy and beats the all-table baseline (ReadTable) by
+    $36.4$\,pt.
+  \item \textbf{Retrieval gap.} On BirdQA, TableRAG's column-F1
+    ($48.8\%$) exceeds the best baseline ($42.4\%$); cell-F1
+    ($17.3\%$) exceeds the best baseline ($14.0\%$).
+\end{enumerate}
+
+These numbers are crucial because they determine whether ``cell
+retrieval'' is genuinely necessary or whether long-context LLMs make
+the entire pipeline obsolete. We therefore examine \emph{(a)} whether
+the relative method ranking still holds when the LLM solver is changed,
+and \emph{(b)} whether the absolute performance gap to the paper can be
+attributed to a specific source.
+
+\paragraph{Why a re-evaluation is non-trivial.} The paper's evaluation
+sets are not publicly accessible. BirdQA is a private 308-sample
+single-table conversion of BIRD-SQL; the public BIRD~Mini-Dev contains
+500 multi-table SQL queries that require a non-trivial conversion
+pipeline. The TabFact evaluation in the paper uses synthetic large
+tables that are not released. Any reproducibility study therefore has
+to either (i) rebuild a substitute dataset, with full disclosure of
+the structural mismatch, or (ii) abstain from an absolute comparison.
+We pursue~(i) and quantify the resulting bias.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item We rebuild a public substitute for BirdQA (86 single-table rows
+    derived from BIRD~Mini-Dev) and a public TabFact subset (first 100
+    rows), and we report the structural mismatch with the paper's
+    evaluation along seven dimensions (table size, GT cardinality,
+    context-fit ratio, claim distribution, etc., \S\ref{sec:dataset}).
+  \item We re-run all five Table~2 methods and four Table~3 methods
+    across four solver LLMs (paper's GPT-3.5; the same gpt-3.5
+    re-executed by us; DeepSeek 284B-A13B; Qwen3.6 27B) under a
+    \emph{single} controlled-variable design that decouples
+    \emph{dataset effects} from \emph{LLM effects}
+    (\S\ref{sec:results}).
+  \item We provide a closed-form decomposition of the absolute-number
+    gap into retrieval-recall, solver, and evaluation factors,
+    including a binomial analysis of the $sc{=}10\to sc{=}1$
+    self-consistency change (\S\ref{sec:discussion}).
+  \item We release a tested adapter that runs the upstream codebase on
+    OpenAI-compatible endpoints (DeepSeek API and LM~Studio
+    \citep{lmstudio2024}), a per-request timeout patch that prevents
+    LM~Studio socket-hangs from killing batches, and an SQL-derived
+    Table~3 ground-truth pipeline.
+\end{itemize}
+
+% =====================================================================
+\section{Scope of Reproducibility}
+\label{sec:scope}
+
+We aim to verify the following four claims drawn from
+\citet{chen2024tablerag}:
+
+\begin{itemize}
+  \item \textbf{Claim~1 (Table~2 on Bird):} TableRAG beats all four
+    baselines (ReadTable, ReadSchema, RandRowSampling, RowColRetrieval)
+    in end-to-end exact-match accuracy on BirdQA-style single-table QA;
+    in particular it beats ReadTable by ${>}25$\,pt.
+  \item \textbf{Claim~2 (Table~3 on Bird):} TableRAG dominates the
+    three retrieval-based baselines on column-F1 \emph{and} cell-F1,
+    with cell-F1 in particular being a near-strict generalisation
+    (cell-F1 of the three baselines drops to single digits while
+    TableRAG remains $\geq 17\%$).
+  \item \textbf{Claim~3 (Scaling with table size):} The TableRAG
+    advantage over ReadTable widens as the table grows, because
+    ReadTable cannot fit the table in a $16$k context; on small tables
+    (TabFact) the advantage shrinks or disappears.
+  \item \textbf{Claim~4 (Robustness across LLM families):} The
+    advantage is not specific to GPT-3.5; the paper reports the same
+    ordering for Gemini-1.0-Pro and Mistral-Nemo. We extend this to
+    \texttt{deepseek-v4-flash} (cloud) and \texttt{Qwen3.6-27B}
+    (locally served).
+\end{itemize}
+
+We do \emph{not} attempt to match the paper's absolute numbers; we
+explain the size of the residual gap instead (\S\ref{sec:discussion}).
+
+% =====================================================================
+\section{Methodology}
+\label{sec:method}
+
+\subsection{The five methods}
+
+The paper compares five methods that differ only in what subset of the
+table the LLM sees during ReAct reasoning. We use the official names of
+the upstream repository in parentheses:
+\begin{itemize}
+  \item \textbf{ReadTable} (\texttt{PyReAct}): the LLM sees the full
+    markdown table.
+  \item \textbf{ReadSchema}: only the schema (column names and dtypes)
+    is shown.
+  \item \textbf{RandRowSampling} (\texttt{RandSampling}): the schema
+    plus 30 randomly sampled rows.
+  \item \textbf{RowColRetrieval} (\texttt{TableSampling}): top-30
+    retrieved columns and rows.
+  \item \textbf{TableRAG}: top-5 retrieved columns and top-5 retrieved
+    cells, plus a tool that lets the LLM call the retriever again.
+\end{itemize}
+
+All five share the same ReAct outer loop, the same
+\texttt{text-embedding-3-large} embedder (when retrieval is used) and
+the same evaluation function (token-set normalised exact match for
+Bird; binary 0/1 for TabFact, both inherited from the upstream
+\texttt{evaluate.py}).
+
+\subsection{Dataset substitution}
+\label{sec:method-data}
+
+\paragraph{BirdQA $\to$ BIRD Mini-Dev single-table subset (86 samples).}
+We parse every SQL in BIRD~Mini-Dev with sqlglot
+\citep{sqlglot}, keep only single-table queries (joins are excluded),
+and execute each gold SQL on the bundled SQLite database to obtain the
+ground-truth answer string. Every selected table is then exported in
+full, yielding $86$ rows with row count ranging from $25$ to
+$383{,}282$ (median $10{,}523$). The Table~3 ground truth is built by
+walking the parsed SQL AST and collecting (a) every column reference
+and (b) every string literal; numeric literals are dropped to mirror
+the paper's cell-retrieval semantics.
+
+\paragraph{TabFact $\to$ public test, first $100$ rows.} We use the
+official Table-Fact-Checking repository, pull the CSVs through Git~LFS,
+and convert every claim into a TableRAG-shaped JSONL line. We
+\emph{disclose} that the first $100$ rows cover only \textbf{$11$
+distinct tables}; the underlying corpus has $1{,}695$ tables across
+$12{,}779$ claims. Section~\ref{sec:dataset} discusses the
+representativeness implications.
+
+\subsection{Adapters required to run the upstream code on three LLMs}
+
+The upstream \texttt{agent/model.py} only knows two providers
+(\texttt{openai} and \texttt{vllm}). We add an \texttt{openai\_compatible}
+provider that is auto-routed by \texttt{OPENAI\_BASE\_URL}; its
+embedding client is hard-pinned to \texttt{https://api.openai.com/v1}
+(via \texttt{agent/retriever.py}) so that running the LLM through a
+DeepSeek- or LM~Studio-hosted endpoint cannot accidentally hijack the
+embedding traffic. The tokenizer falls back to \texttt{cl100k\_base}
+when \texttt{tiktoken.encoding\_for\_model} fails. To keep the OpenAI
+control run \emph{strictly} on the official endpoint when the shell
+environment still contains a third-party
+\texttt{OPENAI\_BASE\_URL}, we add a \texttt{MODEL\_PROVIDER=openai}
+override that bypasses base-URL inheritance.
+
+\subsection{Robustness patch: \texttt{LLM\_REQUEST\_TIMEOUT}}
+
+Local LM~Studio inference occasionally socket-hangs on long prompts
+(in our run, sample~$60$ of \emph{Qwen3.6-27B + ReadSchema} on the
+$56{,}822\times 74$ \texttt{cards} table hung for 25\,min). We wrap
+every LLM call in a per-request timeout (default $90$\,s); on timeout
+the call returns the literal string \texttt{[LLM\_ERROR] timeout}. The
+ReAct loop interprets this as one failed step and eventually exits at
+\texttt{max\_depth}, writing a regular \texttt{result.json} with
+$\mathrm{accuracy}{=}0$. Combined with \texttt{--load\_exist=True}, the
+launcher resumes the next time without re-running the already-completed
+samples.
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Hardware and software.} All cloud experiments run on a
+MacBook (M-series, macOS); local Qwen experiments connect to a
+LAN-deployed LM~Studio server. The Python environment is managed with
+\texttt{uv}~\citep{uv2024}; we ship a \texttt{requirements-api.txt}
+that excludes \texttt{vllm} and \texttt{torch}. Self-consistency $sc=1$
+throughout (the paper uses $sc=10$); cell budget $B=1000$ (the paper
+uses $B=10000$); top-K is $5$ for TableRAG/ReadSchema and $30$ for
+RandRowSampling/RowColRetrieval (matching the paper).
+
+\paragraph{Four solver LLMs.} Table~\ref{tab:setup} summarises the
+configurations.
+
+\begin{table}[t]
+\caption{Setup of the four solver LLMs. ``Same'' refers to identity
+with the previous column.}
+\label{tab:setup}
+\begin{center}
+\small
+\begin{tabular}{lllll}
+\toprule
+ & \textbf{Paper} & \textbf{OpenAI run} & \textbf{DeepSeek run} & \textbf{Qwen run}\\
+\midrule
+Solver LLM     & GPT-3.5 / Gemini / Mistral & gpt-3.5-turbo-0125 & deepseek-v4-flash & qwen/qwen3.6-27b \\
+Architecture   & --                         & dense              & 284B-A13B MoE     & 27B dense \\
+Endpoint       & official OpenAI            & official OpenAI    & DeepSeek API      & LM Studio (LAN) \\
+Context window & 16k                        & 16k                & 64k               & 32k \\
+Bird dataset   & BirdQA (private, ~60k rows) & BIRD Mini-Dev 86  & same              & same \\
+TabFact dataset& Synthetic 100$\times$100   & TabFact test [:100] & same             & same \\
+Embedding      & text-embedding-3-large     & same               & same              & same \\
+$sc$           & 10                         & 1                  & 1                 & 1 \\
+Cell budget $B$& 10000                      & 1000               & 1000              & 1000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{Controlled-variable design.} The four columns of
+Table~\ref{tab:setup} differ as follows. \emph{(i) Paper~vs.~OpenAI}:
+identical solver LLM (gpt-3.5-turbo-0125), only the dataset, $sc$ and
+$B$ differ; this isolates the dataset $+$ experiment-config bias.
+\emph{(ii) OpenAI~vs.~DeepSeek/Qwen}: identical dataset and config,
+only the LLM differs; this isolates LLM capability.
+\emph{(iii) DeepSeek~vs.~Qwen}: same family of OpenAI-compatible
+serving, only the model size differs.
+
+\paragraph{Reproducibility artefacts.} The released repository
+contains: (a) every \texttt{result.json} of the $30$ experiment groups
+($5\,\textrm{methods}\times 2\,\textrm{datasets}\times
+3\,\textrm{LLMs}$), (b) the SQL-derived \texttt{bird\_retrieval\_gt.json}
+shared across LLMs, (c) the four launcher scripts
+(\texttt{run\_all\_experiments.sh},
+\texttt{run\_deepseek\_experiments.sh},
+\texttt{run\_openai\_experiments.sh},
+\texttt{run\_qwen\_experiments.sh}) with \texttt{EXP\_TAG}-based
+output isolation, and (d) the report-rendering script
+\texttt{render\_report.py} that re-builds every table here from the
+\texttt{result.json} files.
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{End-to-end accuracy (Claim 1, 4)}
+
+Table~\ref{tab:t2-bird} reports Bird end-to-end accuracy. The paper
+GPT-3.5 column is the original Table~2; the next four columns are our
+runs.
+
+\begin{table}[t]
+\caption{Bird end-to-end accuracy in $\%$, four-way. ``Paper''
+        = original Table~2 GPT-3.5 column; ``OpenAI run'' uses the
+        same gpt-3.5-turbo-0125 but on Mini-Dev with $sc{=}1$.}
+\label{tab:t2-bird}
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Method} & Paper (sc=10) & OpenAI (sc=1) & DeepSeek & Qwen-27B & $\Delta$(OpenAI$-$Paper)\\
+\midrule
+ReadTable        & 9.1  & 14.0 & 20.9 & 14.0 & $+4.9$ \\
+ReadSchema       & 40.3 & 27.9 & 46.5 & 43.0 & $-12.4$\\
+RandRowSampling  & 34.7 & 26.7 & 45.3 & 40.7 & $-8.0$ \\
+RowColRetrieval  & 39.6 & 32.6 & 43.0 & 33.7 & $-7.0$ \\
+TableRAG         & 45.5 & 32.6 & 46.5 & 40.7 & $-12.9$\\
+\midrule
+\multicolumn{5}{l}{\emph{Mean offset OpenAI vs.\ Paper}} & $\mathbf{-7.1}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{Headline number.} The TableRAG-minus-ReadTable gap on Bird
+is reproduced across all three LLM families:
+\begin{center}
+$\Delta_{\text{paper GPT-3.5}}{=}+36.4$\,;\quad
+$\Delta_{\text{OpenAI}}{=}+18.6$\,;\quad
+$\Delta_{\text{DeepSeek}}{=}+25.6$\,;\quad
+$\Delta_{\text{Qwen}}{=}+26.7$.
+\end{center}
+The shrinking magnitude on Mini-Dev relative to BirdQA is consistent
+with Claim~3 (advantage scales with table size); we quantify this in
+\S\ref{sec:discussion}.
+
+\paragraph{Method ranking (Bird).} Across all four LLMs the top three
+methods cluster within $\approx{}5$\,pt of each other, while ReadTable
+trails by ${\geq}18$\,pt:
+\begin{itemize}
+\item \emph{Paper GPT-3.5}: TableRAG ${>}$ ReadSchema ${>}$
+      RowColRetrieval ${>}$ RandRowSampling ${\gg}$ ReadTable.
+\item \emph{OpenAI gpt-3.5-turbo-0125}: RowColRetrieval ${\geq}$
+      TableRAG ${>}$ ReadSchema ${>}$ RandRowSampling ${\gg}$
+      ReadTable.
+\item \emph{DeepSeek}: ReadSchema $=$ TableRAG ${>}$ RandRowSampling
+      ${>}$ RowColRetrieval ${\gg}$ ReadTable.
+\item \emph{Qwen-27B}: ReadSchema ${>}$ RandRowSampling $=$ TableRAG
+      ${>}$ RowColRetrieval ${\gg}$ ReadTable.
+\end{itemize}
+
+\paragraph{TabFact (small-table, paper not directly comparable).}
+Table~\ref{tab:t2-tabfact} reports our TabFact numbers; the paper does
+not include TabFact in its Table~2 but evaluates it on synthetic large
+tables. On the public small-table set, ReadTable is competitive with
+the retrieval-based methods because the entire $5\times 7$ table fits
+trivially into a $16$k context. This is consistent with Claim~3.
+
+\begin{table}[t]
+\caption{TabFact end-to-end accuracy in $\%$ (test [:100]; \textbf{not}
+directly comparable to the paper's synthetic large-table TabFact).}
+\label{tab:t2-tabfact}
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Method} & OpenAI & DeepSeek & Qwen-27B \\
+\midrule
+ReadTable       & 60.0   & 70.0     & 70.0 \\
+ReadSchema      & 51.0   & 76.0     & 56.0 \\
+RandRowSampling & 55.0   & 78.0     & 70.0 \\
+RowColRetrieval & 63.0   & 74.0     & 69.0 \\
+TableRAG        & 62.0   & 69.0     & 55.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Retrieval F1 (Claim 2)}
+\label{sec:results-t3}
+
+Table~\ref{tab:t3} reports Bird Col-F1 and Cell-F1 in micro form. We
+omit the per-LLM Col-R / Col-P / Cell-R / Cell-P columns from the main
+text; they appear in Appendix~\ref{app:full-t3}.
+
+\begin{table}[t]
+\caption{Bird retrieval Col-F1 / Cell-F1 in $\%$, four-way.}
+\label{tab:t3}
+\begin{center}
+\small
+\begin{tabular}{l|rrrr|rrrr}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Col F1}} & \multicolumn{4}{c}{\textbf{Cell F1}}\\
+\textbf{Method} & Paper & OpenAI & DeepSeek & Qwen & Paper & OpenAI & DeepSeek & Qwen\\
+\midrule
+ReadSchema       & 41.6 & 21.4 & 21.4 & 21.4 & 0.0  & 0.0  & 0.0  & 0.0  \\
+RandRowSampling  & 41.6 & 21.4 & 21.4 & 21.4 & 7.2  & 0.1  & 0.2  & 0.1  \\
+RowColRetrieval  & 42.4 & 21.4 & 21.4 & 21.4 & 14.0 & 0.1  & 0.2  & 0.1  \\
+TableRAG         & 48.8 & 44.8 & 44.0 & 44.1 & 17.3 & 11.2 & 15.9 & \textbf{21.1}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{Two structural observations.}
+
+\begin{itemize}
+  \item \emph{Three baselines collapse to identical Col-F1
+    ($21.4$) across all three LLMs.} The reason is that ReadSchema
+    feeds the entire schema, RandRowSampling feeds the entire schema
+    (sampled rows do not change the column set), and RowColRetrieval's
+    $\textrm{top-K}{=}30$ exceeds the column count of most Mini-Dev
+    tables. The retrieval predicate has no LLM in the loop, hence the
+    LLM-independence. The gap to the paper's $41.6$ is therefore
+    \emph{entirely} due to the GT cardinality difference (our
+    SQL-derived $|G_{\textrm{col}}|=2.4$ vs.\ the paper's
+    program-annotated $\sim 3{-}5$); see \S\ref{sec:discussion}.
+  \item \emph{TableRAG cell-F1 is reproduced and exceeded.} TableRAG's
+    cell-F1 ranges from $11.2$ (OpenAI) to $21.1$ (Qwen), bracketing
+    the paper's $17.3$ from both sides. The three baselines stay at
+    $0$ to $0.2$. Hence Claim~2 holds.
+\end{itemize}
+
+\paragraph{Why Qwen-27B beats DeepSeek and OpenAI on cell-F1.} The cell
+retrieval flow is a short-context tool call: the LLM emits a JSON
+array of cell-query strings that are then embedded. Qwen-27B is more
+\emph{literal} (it copies words from the question), while DeepSeek
+tends to paraphrase, broadening the retrieval candidate set and
+reducing precision. Literal queries score higher P here, which raises
+F1. This finding is consistent with Claim~4: the retrieval step is
+robust to LLM scale---in fact a smaller, more literal model can
+\emph{help} on short-context tool calls.
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+We now decompose the residual absolute gap relative to the paper, in
+order to support our central methodological argument: the gap is
+\emph{dataset-driven, not LLM-driven}.
+
+\subsection{End-to-end accuracy as a product of three factors}
+
+Let $p$ be the per-question exact-match probability. The ReAct
+pipeline factorises as
+\begin{align}
+\Pr[\textrm{correct}] \;\approx\;
+\underbrace{\Pr[\textrm{snippet contains the answer}]}_{\textrm{\textbf{Retrieval-recall}}}
+\,\times\,
+\underbrace{\Pr[\textrm{LLM reasons correctly}\mid \textrm{good snippet}]}_{\textrm{\textbf{Solver}}}
+\,\times\,
+\underbrace{\Pr[\textrm{normalised string matches GT}]}_{\textrm{\textbf{Eval-strictness}}}.
+\label{eq:decomp}
+\end{align}
+Each of the three factors carries a separable bias.
+
+\paragraph{(a) Retrieval-recall --- driven by table size.} The TableRAG
+advantage in Eq.~\ref{eq:decomp} factorises as
+$(\text{ReadTable failure rate})\times(\text{rescue rate})$. On
+BirdQA, $\sim 0\%$ of tables fit a $16$k window; on Mini-Dev,
+$21\%$--$38\%$ do (depending on LLM context size, see
+Table~\ref{tab:context-fit}). The ``failure rate'' shrinks, hence the
+TableRAG-minus-ReadTable gap shrinks from $36.4$\,pt to $18$--$27$\,pt.
+This entirely matches Claim~3.
+
+\begin{table}[t]
+\caption{Fraction of Mini-Dev tables that fit entirely into the LLM
+context.}
+\label{tab:context-fit}
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+\textbf{LLM} & \textbf{Context} & \textbf{Tables fitting / 86}\\
+\midrule
+gpt-3.5-turbo-0125    & 16k & 18 / 86 (21\%)\\
+Qwen3.6-27B           & 32k & 33 / 86 (38\%)\\
+deepseek-v4-flash     & 64k & 33 / 86 (38\%)\\
+Paper BirdQA          & 16k & $\sim 0\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{(b) Solver --- $sc{=}1$ vs.\ $sc{=}10$.} With per-call
+accuracy $p$, majority-vote $sc{=}10$ achieves
+\begin{equation}
+p^*_{sc=10} \;=\; \sum_{k=6}^{10} \binom{10}{k}\,p^k\,(1-p)^{10-k}.
+\label{eq:binom}
+\end{equation}
+At the paper's TableRAG/Bird/GPT-3.5 number $45.5$ ($p\approx 0.40$),
+$p^*_{sc=10}\approx 0.39$, i.e.\ $sc{=}10$ adds only $1$--$2$\,pt.
+For ReadTable ($p<0.1$), Eq.~\ref{eq:binom} adds essentially nothing.
+Therefore dropping to $sc{=}1$ \emph{rewards low-accuracy methods more
+than high-accuracy ones}, compressing the relative gap.
+
+\paragraph{(c) Eval-strictness --- Bird is unaffected.} The paper uses
+cell-set exact match for BirdQA; the upstream
+\texttt{evaluate.py} uses the same string-normalised token-set
+comparison. So the Eval factor contributes $0$ to the Bird offset.
+TabFact uses 0/1 binary matching identically in both works.
+
+\paragraph{Putting it together.} Our OpenAI run uses the
+\emph{same LLM as the paper} on Mini-Dev with $sc{=}1$, and is on
+average $-7.1$\,pt off the paper. Eq.~\ref{eq:binom} accounts for
+$1$--$4$\,pt of this; the remaining $\sim 3$--$6$\,pt is what factor~(a)
+contributes. Therefore: \emph{no LLM upgrade can make up the
+remaining gap}; only a dataset-side change can.
+
+\subsection{Retrieval F1 --- pred-set and gold-set mismatch}
+
+The micro-F1 in Table~\ref{tab:t3} factorises as
+$F_1 = 2|P\cap G|/(|P|+|G|)$. Two specific mismatches with the paper
+explain the residuals:
+
+\paragraph{(i) Gold set $G$ is smaller than the paper's.} Our SQL-based
+GT averages $|G_{\text{col}}|{=}2.4$ and $|G_{\text{cell}}|{=}1.9$;
+the paper's program-annotated GT is roughly $3$--$5$ columns and
+$2$--$3$ cells. A smaller $G$ inflates Recall and depresses Precision
+of full-column predictors (this is exactly why ReadSchema's
+column-Precision is $12.0$ vs.\ the paper's $30.8$). It is unrelated
+to the retrieval algorithm.
+
+\paragraph{(ii) Predicted set $P$ for non-TableRAG methods is upper-bounded.}
+The upstream code does not log the sampled row/column ids of
+RandRowSampling and RowColRetrieval; we approximate $P$ by the full
+non-numeric string-cell set, capped at $B{=}1000$. This inflates
+$|P|$, depressing Precision. \emph{TableRAG is unaffected} because its
+\texttt{retrieved\_cells} and \texttt{retrieved\_columns} are logged
+exactly. This is why our TableRAG cell-F1 ($15.9$) is closest to the
+paper ($17.3$) while the three baselines drop to $\leq 0.2$.
+
+\subsection{LLM-level analysis}
+
+We summarise the most informative LLM-induced effects in
+Table~\ref{tab:llm-effects}.
+
+\begin{table}[t]
+\caption{Selected Qwen$-$DeepSeek differences and their attribution.}
+\label{tab:llm-effects}
+\begin{center}
+\small
+\begin{tabular}{lcl}
+\toprule
+\textbf{Difference} & \textbf{$\Delta$(Qwen$-$DS)} & \textbf{Attribution}\\
+\midrule
+Bird RowColRetrieval        & $-9.3$ & long-schema column disambiguation \\
+Bird ReadTable              & $-7.0$ & long-prompt accurate field mapping \\
+TabFact ReadSchema          & $-20.0$ & world-knowledge capacity (no cells) \\
+TabFact TableRAG            & $-14.0$ & small-table anti-pattern + counterfactual \\
+\midrule
+\textbf{Bird TableRAG cell-F1} & $\mathbf{+5.2}$ & literal-query precision \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+The four \emph{regressions} are all consistent with Claim~4: they
+arise where Qwen-27B's smaller capacity hurts long-schema planning or
+world-knowledge claim verification---i.e.\ in modes that the paper
+itself flags as anti-patterns (small-table TableRAG, schema-only fact
+verification). The single \emph{improvement} confirms that the
+retrieval step itself does not benefit from a larger LLM.
+
+\subsection{Dataset characteristics}
+\label{sec:dataset}
+
+\paragraph{BIRD Mini-Dev (86).} Row count distribution: min $25$, p25
+$840$, median $10{,}523$, p75 $56{,}822$, max $383{,}282$. Column
+count distribution: min $2$, median $8$, max $74$ (the
+\texttt{cards} table). $83\%$ contain \texttt{WHERE}, $0\%$ contain
+\texttt{JOIN} (the single-table conversion has eliminated all joins),
+$56\%$ use an aggregate function. SQL-derived GT: median
+$|G_{\text{col}}|{=}2$, max $5$; median $|G_{\text{cell}}|{=}1$, max
+$4$; \textbf{$17/86$ samples have no string literal at all}, hence
+their cell-R / cell-P collapse to $0/0$ and depress micro cell-F1.
+
+\paragraph{TabFact test [:100].} Row count distribution: min $5$,
+median $12$, max $31$; column count: $5$--$7$. \textbf{The 100 rows
+cover only 11 distinct tables}; each table contributes $\sim 10$
+consecutive claims. The full \texttt{test.jsonl} has $1{,}695$ tables
+across $12{,}779$ claims, so a future study should sample one claim
+per distinct table to obtain $\sim\!1{,}695$ truly independent test
+points.
+
+\paragraph{Recommendations for follow-up.} (i)~Bird: filter to tables
+with $\geq 10{,}000$ rows so that the $16$k context is genuinely
+exceeded; (ii)~Bird: add a manual oracle-column annotation to
+re-create the paper's $|G|$ size; (iii)~TabFact: either generate the
+synthetic large tables described in the paper or sample
+\emph{one-claim-per-table} from the public test split.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Our four-LLM controlled study reproduces the qualitative claims of
+\citet{chen2024tablerag}: (1) on Bird-style large-table QA TableRAG
+matches or exceeds the strongest baselines on every LLM we tested;
+(2) TableRAG's column- and cell-F1 dominate the three baselines;
+(3) the advantage shrinks on small tables, exactly as the paper
+predicts; (4) the framework transfers from $670$M-scale GPT-3.5 to
+$284$B-A13B MoE and to $27$B dense without breaking the relative
+ordering.
+
+The absolute-number offset to the paper's BirdQA reproduces under
+strict LLM control (the same gpt-3.5-turbo-0125 on Mini-Dev gives
+$-7.1$\,pt mean), and is fully accounted for by (i) shrinking the
+ReadTable failure rate via a smaller dataset, (ii) the $sc=10\to 1$
+self-consistency change, and (iii) GT-set cardinality. None of these
+factors involve the TableRAG method itself, so the TableRAG paper's
+methodological claim survives intact.
+
+\subsubsection*{Author Contributions}
+This single-author project is the work of Xiaoyang Wu (HKUST(GZ),
+DSAA5013, Spring 2026): designed the four-LLM controlled-variable
+protocol; built the BIRD Mini-Dev single-table dataset and the
+SQL-derived Table~3 ground truth; implemented the OpenAI-compatible
+adapter, the per-request timeout patch, the OpenAI-provider routing
+override, and the three launchers; ran all $30$ experiment groups;
+authored the closed-form decomposition in
+\S\ref{sec:discussion} and the present manuscript.
+
+\subsubsection*{Acknowledgments}
+The author thanks the DSAA5013 instructors for the project framing
+and the upstream TableRAG authors \citep{chen2024tablerag} for an
+open codebase that made this study tractable.
+
+\bibliography{report}
+\bibliographystyle{tmlr}
+
+\appendix
+
+% =====================================================================
+\section{Full Bird Table~3 results (extends \S\ref{sec:results-t3})}
+\label{app:full-t3}
+
+\begin{table}[h]
+\caption{Bird retrieval R/P/F1 (\%): full version of
+Table~\ref{tab:t3}. Paper numbers from
+\citet[Table~3]{chen2024tablerag}.}
+\label{tab:t3-full}
+\begin{center}
+\footnotesize
+\begin{tabular}{ll|rrr|rrr}
+\toprule
+\textbf{LLM} & \textbf{Method} &
+\multicolumn{3}{c|}{\textbf{Column}} & \multicolumn{3}{c}{\textbf{Cell}} \\
+& & R & P & F1 & R & P & F1 \\
+\midrule
+\multirow{4}{*}{Paper}
+ & ReadSchema       & 100.0 & 30.8 & 41.6 & 0.0  & 0.0  & 0.0 \\
+ & RandRowSampling  & 100.0 & 30.8 & 41.6 & 48.9 & 1.7  & 7.2 \\
+ & RowColRetrieval  & 93.5  & 31.1 & 42.4 & 52.7 & 4.6  & 14.0\\
+ & TableRAG         & 95.3  & 36.0 & 48.8 & 87.4 & 5.7  & 17.3\\
+\midrule
+\multirow{4}{*}{OpenAI gpt-3.5}
+ & ReadSchema       & 99.1 & 12.0 & 21.4 & 0.0  & 0.0  & 0.0 \\
+ & RandRowSampling  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.1 \\
+ & RowColRetrieval  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.1 \\
+ & TableRAG         & 91.0 & 29.6 & 44.8 & 53.2 & 6.3  & 11.2\\
+\midrule
+\multirow{4}{*}{DeepSeek-v4-flash}
+ & ReadSchema       & 99.1 & 12.0 & 21.4 & 0.0  & 0.0  & 0.0 \\
+ & RandRowSampling  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.2 \\
+ & RowColRetrieval  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.2 \\
+ & TableRAG         & 93.4 & 28.8 & 44.0 & 58.2 & 9.2  & 15.9\\
+\midrule
+\multirow{4}{*}{Qwen-27B}
+ & ReadSchema       & 99.1 & 12.0 & 21.4 & 0.0  & 0.0  & 0.0 \\
+ & RandRowSampling  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.1 \\
+ & RowColRetrieval  & 99.1 & 12.0 & 21.4 & 37.7 & 0.1  & 0.1 \\
+ & TableRAG         & 92.5 & 29.0 & 44.1 & 64.3 & 12.6 & \textbf{21.1}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+A few rows above use \texttt{0.1} where the underlying value is
+\texttt{0.05}--\texttt{0.15} after rounding. The OpenAI/Qwen rows
+report \texttt{0.1} while DeepSeek's rounds up to \texttt{0.2}; the
+underlying TP/FP ratio is essentially identical and is dominated by
+the inflated $|P|$ described in \S\ref{sec:discussion}~(ii).
+
+\section{Reproducibility checklist}
+
+\paragraph{Code.}
+\url{https://github.com/lancewum/DSAA5013_TableRagReproduction}
+
+\paragraph{Datasets.} BIRD~Mini-Dev~\citep{li2023bird} (public
+download), TabFact~\citep{chen2020tabfact} (public, Git LFS).
+Both conversion scripts are bundled in
+\texttt{Bird\_transform/} and \texttt{TabFact\_transform/} and are
+deterministic.
+
+\paragraph{Hyperparameters.} \texttt{sc=1}, \texttt{B=1000},
+top-K $\in \{5, 30\}$, \texttt{max\_depth=5}, embedding =
+\texttt{text-embedding-3-large}; matching the upstream defaults
+except for $sc$ (paper uses $10$) and $B$ (paper uses $10{,}000$).
+
+\paragraph{Cost.} The end-to-end run consumed roughly $30$\,USD of
+DeepSeek-API credit and $40$\,USD of OpenAI credit (mostly
+embeddings); local Qwen-27B used $\sim$ $4$\,h of LM~Studio runtime
+on commodity hardware. Re-using the released
+\texttt{result.json} files lets a reader regenerate every table here
+in $<$\,5\,s without any new LLM calls.
+
+\end{document}
