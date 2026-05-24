@@ -1,0 +1,1092 @@
+{
+  "minidev_single_full-0": {
+    "table_id": "debit_card_specializing-customers",
+    "question": "What is the ratio of customers who pay in EUR against customers who pay in CZK?",
+    "sql": "SELECT CAST(SUM(IIF(Currency = 'EUR', 1, 0)) AS FLOAT) / SUM(IIF(Currency = 'CZK', 1, 0)) AS ratio FROM customers",
+    "columns": [
+      "currency"
+    ],
+    "cells": [
+      "CZK",
+      "EUR"
+    ]
+  },
+  "minidev_single_full-1": {
+    "table_id": "debit_card_specializing-yearmonth",
+    "question": "How much did customer 6 consume in total between August and November 2013?",
+    "sql": "SELECT SUM(Consumption) FROM yearmonth WHERE CustomerID = 6 AND Date BETWEEN '201308' AND '201311'",
+    "columns": [
+      "consumption",
+      "customerid",
+      "date"
+    ],
+    "cells": [
+      "201308",
+      "201311"
+    ]
+  },
+  "minidev_single_full-2": {
+    "table_id": "debit_card_specializing-gasstations",
+    "question": "How many more \"discount\" gas stations does the Czech Republic have compared to Slovakia?",
+    "sql": "SELECT SUM(IIF(Country = 'CZE', 1, 0)) - SUM(IIF(Country = 'SVK', 1, 0)) FROM gasstations WHERE Segment = 'Discount'",
+    "columns": [
+      "country",
+      "segment"
+    ],
+    "cells": [
+      "CZE",
+      "Discount",
+      "SVK"
+    ]
+  },
+  "minidev_single_full-3": {
+    "table_id": "debit_card_specializing-customers",
+    "question": "Is it true that more SMEs pay in Czech koruna than in euros? If so, how many more?",
+    "sql": "SELECT SUM(Currency = 'CZK') - SUM(Currency = 'EUR') FROM customers WHERE Segment = 'SME'",
+    "columns": [
+      "currency",
+      "segment"
+    ],
+    "cells": [
+      "CZK",
+      "EUR",
+      "SME"
+    ]
+  },
+  "minidev_single_full-4": {
+    "table_id": "debit_card_specializing-yearmonth",
+    "question": "In February 2012, what percentage of customers consumed more than 528.3?",
+    "sql": "SELECT CAST(SUM(IIF(Consumption > 528.3, 1, 0)) AS FLOAT) * 100 / COUNT(CustomerID) FROM yearmonth WHERE Date = '201202'",
+    "columns": [
+      "consumption",
+      "customerid",
+      "date"
+    ],
+    "cells": [
+      "201202"
+    ]
+  },
+  "minidev_single_full-5": {
+    "table_id": "debit_card_specializing-yearmonth",
+    "question": "What is the highest monthly consumption in the year 2012?",
+    "sql": "SELECT SUM(Consumption) FROM yearmonth WHERE SUBSTR(Date, 1, 4) = '2012' GROUP BY SUBSTR(Date, 5, 2) ORDER BY SUM(Consumption) DESC LIMIT 1",
+    "columns": [
+      "consumption",
+      "date"
+    ],
+    "cells": [
+      "2012"
+    ]
+  },
+  "minidev_single_full-6": {
+    "table_id": "debit_card_specializing-gasstations",
+    "question": "What is the percentage of \"premium\" against the overall segment in Country = \"SVK\"?",
+    "sql": "SELECT CAST(SUM(IIF(Country = 'SVK' AND Segment = 'Premium', 1, 0)) AS FLOAT) * 100 / SUM(IIF(Country = 'SVK', 1, 0)) FROM gasstations",
+    "columns": [
+      "country",
+      "segment"
+    ],
+    "cells": [
+      "Premium",
+      "SVK"
+    ]
+  },
+  "minidev_single_full-7": {
+    "table_id": "student_club-income",
+    "question": "What was the notes of the fundraising on 2019/9/14?",
+    "sql": "SELECT notes FROM income WHERE source = 'Fundraising' AND date_received = '2019-09-14'",
+    "columns": [
+      "date_received",
+      "notes",
+      "source"
+    ],
+    "cells": [
+      "2019-09-14",
+      "Fundraising"
+    ]
+  },
+  "minidev_single_full-8": {
+    "table_id": "student_club-member",
+    "question": "Tell the phone number of \"Carlo Jacobs\".",
+    "sql": "SELECT phone FROM member WHERE first_name = 'Carlo' AND last_name = 'Jacobs'",
+    "columns": [
+      "first_name",
+      "last_name",
+      "phone"
+    ],
+    "cells": [
+      "Carlo",
+      "Jacobs"
+    ]
+  },
+  "minidev_single_full-9": {
+    "table_id": "student_club-expense",
+    "question": "What is the total cost of the pizzas for all the events?",
+    "sql": "SELECT SUM(cost) FROM expense WHERE expense_description = 'Pizza'",
+    "columns": [
+      "cost",
+      "expense_description"
+    ],
+    "cells": [
+      "Pizza"
+    ]
+  },
+  "minidev_single_full-10": {
+    "table_id": "student_club-zip_code",
+    "question": "How many cities are there in Orange County, Virginia?",
+    "sql": "SELECT COUNT(city) FROM zip_code WHERE county = 'Orange County' AND state = 'Virginia'",
+    "columns": [
+      "city",
+      "county",
+      "state"
+    ],
+    "cells": [
+      "Orange County",
+      "Virginia"
+    ]
+  },
+  "minidev_single_full-11": {
+    "table_id": "student_club-budget",
+    "question": "What is the highest amount of budget spend for an event?",
+    "sql": "SELECT MAX(spent) FROM budget",
+    "columns": [
+      "spent"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-12": {
+    "table_id": "student_club-budget",
+    "question": "What is the total amount of money spent for food?",
+    "sql": "SELECT SUM(spent) FROM budget WHERE category = 'Food'",
+    "columns": [
+      "category",
+      "spent"
+    ],
+    "cells": [
+      "Food"
+    ]
+  },
+  "minidev_single_full-13": {
+    "table_id": "student_club-income",
+    "question": "Indicate the top source of funds received in September 2019 based on their amount.",
+    "sql": "SELECT source FROM income WHERE date_received BETWEEN '2019-09-01' and '2019-09-30' ORDER BY source DESC LIMIT 1",
+    "columns": [
+      "date_received",
+      "source"
+    ],
+    "cells": [
+      "2019-09-01",
+      "2019-09-30"
+    ]
+  },
+  "minidev_single_full-14": {
+    "table_id": "student_club-expense",
+    "question": "Mention the total expense used on 8/20/2019.",
+    "sql": "SELECT SUM(cost) FROM expense WHERE expense_date = '2019-08-20'",
+    "columns": [
+      "cost",
+      "expense_date"
+    ],
+    "cells": [
+      "2019-08-20"
+    ]
+  },
+  "minidev_single_full-15": {
+    "table_id": "student_club-event",
+    "question": "List the names of closed event as \"game\" that was closed from 3/15/2019 to 3/20/2020.",
+    "sql": "SELECT DISTINCT event_name FROM event WHERE type = 'Game' AND date(SUBSTR(event_date, 1, 10)) BETWEEN '2019-03-15' AND '2020-03-20' AND status = 'Closed'",
+    "columns": [
+      "event_date",
+      "event_name",
+      "status",
+      "type"
+    ],
+    "cells": [
+      "2019-03-15",
+      "2020-03-20",
+      "Closed",
+      "Game"
+    ]
+  },
+  "minidev_single_full-16": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "Are there more in-patient or outpatient who were male? What is the deviation in percentage?",
+    "sql": "SELECT CAST(SUM(CASE WHEN Admission = '+' THEN 1 ELSE 0 END) AS REAL) * 100 / SUM(CASE WHEN Admission = '-' THEN 1 ELSE 0 END) FROM Patient WHERE SEX = 'M'",
+    "columns": [
+      "admission",
+      "sex"
+    ],
+    "cells": [
+      "+",
+      "-",
+      "M"
+    ]
+  },
+  "minidev_single_full-17": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "What is the percentage of female patient were born after 1930?",
+    "sql": "SELECT CAST(SUM(CASE WHEN STRFTIME('%Y', Birthday) > '1930' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(*) FROM Patient WHERE SEX = 'F'",
+    "columns": [
+      "birthday",
+      "sex"
+    ],
+    "cells": [
+      "%Y",
+      "1930",
+      "F"
+    ]
+  },
+  "minidev_single_full-18": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "What is the ratio of outpatient to inpatient followed up treatment among all the 'SLE' diagnosed patient?",
+    "sql": "SELECT SUM(CASE WHEN Admission = '+' THEN 1.0 ELSE 0 END) / SUM(CASE WHEN Admission = '-' THEN 1 ELSE 0 END) FROM Patient WHERE Diagnosis = 'SLE'",
+    "columns": [
+      "admission",
+      "diagnosis"
+    ],
+    "cells": [
+      "+",
+      "-",
+      "SLE"
+    ]
+  },
+  "minidev_single_full-19": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "How many female patients who came at the hospital in 1997 was immediately followed at the outpatient clinic?",
+    "sql": "SELECT COUNT(*) FROM Patient WHERE STRFTIME('%Y', Description) = '1997' AND SEX = 'F' AND Admission = '-'",
+    "columns": [
+      "admission",
+      "description",
+      "sex"
+    ],
+    "cells": [
+      "%Y",
+      "-",
+      "1997",
+      "F"
+    ]
+  },
+  "minidev_single_full-20": {
+    "table_id": "thrombosis_prediction-laboratory",
+    "question": "How many patients who were examined between 1987/7/6 and 1996/1/31 had a GPT level greater than 30 and an ALB level less than 4? List them by their ID.",
+    "sql": "SELECT DISTINCT ID FROM Laboratory WHERE Date BETWEEN '1987-07-06' AND '1996-01-31' AND GPT > 30 AND ALB < 4",
+    "columns": [
+      "alb",
+      "date",
+      "gpt",
+      "id"
+    ],
+    "cells": [
+      "1987-07-06",
+      "1996-01-31"
+    ]
+  },
+  "minidev_single_full-21": {
+    "table_id": "thrombosis_prediction-examination",
+    "question": "What number of patients with a degree of thrombosis level 2 and ANA pattern of only S, have a level of anti-Cardiolip in antibody (IgM) 20% higher than average?",
+    "sql": "SELECT COUNT(*) FROM Examination WHERE Thrombosis = 2 AND `ANA Pattern` = 'S' AND `aCL IgM` > (SELECT AVG(`aCL IgM`) * 1.2 FROM Examination WHERE Thrombosis = 2 AND `ANA Pattern` = 'S')",
+    "columns": [
+      "acl igm",
+      "ana pattern",
+      "thrombosis"
+    ],
+    "cells": [
+      "S"
+    ]
+  },
+  "minidev_single_full-22": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "How many female patients were given an APS diagnosis?",
+    "sql": "SELECT COUNT(ID) FROM Patient WHERE SEX = 'F' AND Diagnosis = 'APS'",
+    "columns": [
+      "diagnosis",
+      "id",
+      "sex"
+    ],
+    "cells": [
+      "APS",
+      "F"
+    ]
+  },
+  "minidev_single_full-23": {
+    "table_id": "thrombosis_prediction-patient",
+    "question": "What percentage of patients who were born in 1980 and were diagnosed with RA are women?",
+    "sql": "SELECT CAST(SUM(CASE WHEN SEX = 'F' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(ID) FROM Patient WHERE Diagnosis = 'RA' AND STRFTIME('%Y', Birthday) = '1980'",
+    "columns": [
+      "birthday",
+      "diagnosis",
+      "id",
+      "sex"
+    ],
+    "cells": [
+      "%Y",
+      "1980",
+      "F",
+      "RA"
+    ]
+  },
+  "minidev_single_full-24": {
+    "table_id": "european_football_2-team_attributes",
+    "question": "Give the team_fifa_api_id of teams with more than 50 but less than 60 build-up play speed.",
+    "sql": "SELECT DISTINCT team_fifa_api_id FROM Team_Attributes WHERE buildUpPlaySpeed > 50 AND buildUpPlaySpeed < 60",
+    "columns": [
+      "buildupplayspeed",
+      "team_fifa_api_id"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-25": {
+    "table_id": "european_football_2-player",
+    "question": "List the football players with a birthyear of 1970 and a birthmonth of October.",
+    "sql": "SELECT player_name FROM Player WHERE SUBSTR(birthday, 1, 7) = '1970-10'",
+    "columns": [
+      "birthday",
+      "player_name"
+    ],
+    "cells": [
+      "1970-10"
+    ]
+  },
+  "minidev_single_full-26": {
+    "table_id": "european_football_2-player",
+    "question": "Which player is older, Aaron Lennon or Abdelaziz Barrada?",
+    "sql": "SELECT player_name FROM Player WHERE player_name IN ('Aaron Lennon', 'Abdelaziz Barrada') ORDER BY birthday ASC LIMIT 1",
+    "columns": [
+      "birthday",
+      "player_name"
+    ],
+    "cells": [
+      "Aaron Lennon",
+      "Abdelaziz Barrada"
+    ]
+  },
+  "minidev_single_full-27": {
+    "table_id": "european_football_2-player",
+    "question": "Which player is the tallest?",
+    "sql": "SELECT player_name FROM Player ORDER BY height DESC LIMIT 1",
+    "columns": [
+      "height",
+      "player_name"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-28": {
+    "table_id": "european_football_2-player_attributes",
+    "question": "Among the players whose preferred foot was the left foot when attacking, how many of them would remain in his position when the team attacked?",
+    "sql": "SELECT COUNT(player_api_id) FROM Player_Attributes WHERE preferred_foot = 'left' AND attacking_work_rate = 'low'",
+    "columns": [
+      "attacking_work_rate",
+      "player_api_id",
+      "preferred_foot"
+    ],
+    "cells": [
+      "left",
+      "low"
+    ]
+  },
+  "minidev_single_full-29": {
+    "table_id": "european_football_2-player",
+    "question": "List down most tallest players' name.",
+    "sql": "SELECT player_name FROM (SELECT player_name, height, DENSE_RANK() OVER (ORDER BY height DESC) as rank FROM Player) WHERE rank = 1",
+    "columns": [
+      "height",
+      "player_name",
+      "rank"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-30": {
+    "table_id": "european_football_2-player",
+    "question": "How many football players born after the 1990s have the first name \"Aaron\"?",
+    "sql": "SELECT COUNT(id) FROM Player WHERE birthday > '1990' AND player_name LIKE 'Aaron%'",
+    "columns": [
+      "birthday",
+      "id",
+      "player_name"
+    ],
+    "cells": [
+      "1990",
+      "Aaron%"
+    ]
+  },
+  "minidev_single_full-31": {
+    "table_id": "european_football_2-player_attributes",
+    "question": "What is the difference between players 6 and 23's jumping scores?",
+    "sql": "SELECT SUM(CASE WHEN t1.id = 6 THEN t1.jumping ELSE 0 END) - SUM(CASE WHEN t1.id = 23 THEN t1.jumping ELSE 0 END) FROM Player_Attributes AS t1",
+    "columns": [
+      "id",
+      "jumping"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-32": {
+    "table_id": "european_football_2-player_attributes",
+    "question": "Please provide top four football players' IDs who are among the lowest potential players and prefer to use the right foot when attacking.",
+    "sql": "SELECT id FROM Player_Attributes WHERE preferred_foot = 'right' ORDER BY potential ASC LIMIT 4",
+    "columns": [
+      "id",
+      "potential",
+      "preferred_foot"
+    ],
+    "cells": [
+      "right"
+    ]
+  },
+  "minidev_single_full-33": {
+    "table_id": "european_football_2-player_attributes",
+    "question": "How many players had the highest potential score for crossing that preferred to use their left foots while attacking?",
+    "sql": "SELECT COUNT(t1.id) FROM Player_Attributes AS t1 WHERE t1.preferred_foot = 'left' AND t1.crossing = ( SELECT MAX(crossing) FROM Player_Attributes)",
+    "columns": [
+      "crossing",
+      "id",
+      "preferred_foot"
+    ],
+    "cells": [
+      "left"
+    ]
+  },
+  "minidev_single_full-34": {
+    "table_id": "formula_1-races",
+    "question": "List the names of all races that occurred in the earliest recorded year and month.",
+    "sql": "SELECT name FROM races WHERE STRFTIME('%Y', date) = ( SELECT STRFTIME('%Y', date) FROM races ORDER BY date ASC LIMIT 1 ) AND STRFTIME('%m', date) = ( SELECT STRFTIME('%m', date) FROM races ORDER BY date ASC LIMIT 1 )",
+    "columns": [
+      "date",
+      "name"
+    ],
+    "cells": [
+      "%Y",
+      "%m"
+    ]
+  },
+  "minidev_single_full-35": {
+    "table_id": "formula_1-drivers",
+    "question": "How old is the youngest Japanese driver? What is his name?",
+    "sql": "SELECT STRFTIME('%Y', CURRENT_TIMESTAMP) - STRFTIME('%Y', dob), forename , surname FROM drivers WHERE nationality = 'Japanese' ORDER BY dob DESC LIMIT 1",
+    "columns": [
+      "dob",
+      "forename",
+      "nationality",
+      "surname"
+    ],
+    "cells": [
+      "%Y",
+      "Japanese"
+    ]
+  },
+  "minidev_single_full-36": {
+    "table_id": "formula_1-circuits",
+    "question": "What's the location coordinates of Silverstone Circuit?",
+    "sql": "SELECT lat, lng FROM circuits WHERE name = 'Silverstone Circuit'",
+    "columns": [
+      "lat",
+      "lng",
+      "name"
+    ],
+    "cells": [
+      "Silverstone Circuit"
+    ]
+  },
+  "minidev_single_full-37": {
+    "table_id": "formula_1-circuits",
+    "question": "What's the reference name of Marina Bay Street Circuit?",
+    "sql": "SELECT circuitRef FROM circuits WHERE name = 'Marina Bay Street Circuit'",
+    "columns": [
+      "circuitref",
+      "name"
+    ],
+    "cells": [
+      "Marina Bay Street Circuit"
+    ]
+  },
+  "minidev_single_full-38": {
+    "table_id": "formula_1-drivers",
+    "question": "Which country is the oldest driver from?",
+    "sql": "SELECT nationality FROM drivers WHERE dob IS NOT NULL ORDER BY dob ASC LIMIT 1",
+    "columns": [
+      "dob",
+      "nationality"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-39": {
+    "table_id": "formula_1-circuits",
+    "question": "How many circuits are there in Adelaide, Australia?",
+    "sql": "SELECT COUNT(circuitId) FROM circuits WHERE location = 'Adelaide' AND country = 'Australia'",
+    "columns": [
+      "circuitid",
+      "country",
+      "location"
+    ],
+    "cells": [
+      "Adelaide",
+      "Australia"
+    ]
+  },
+  "minidev_single_full-40": {
+    "table_id": "formula_1-drivers",
+    "question": "List out the code for drivers who have nationality in American.",
+    "sql": "SELECT code FROM drivers WHERE Nationality = 'American'",
+    "columns": [
+      "code",
+      "nationality"
+    ],
+    "cells": [
+      "American"
+    ]
+  },
+  "minidev_single_full-41": {
+    "table_id": "formula_1-drivers",
+    "question": "State code numbers of top 3 yougest drivers. How many Netherlandic drivers among them?",
+    "sql": "SELECT COUNT(*) FROM ( SELECT T1.nationality FROM drivers AS T1 ORDER BY JULIANDAY(T1.dob) DESC LIMIT 3) AS T3 WHERE T3.nationality = 'Dutch'",
+    "columns": [
+      "dob",
+      "nationality"
+    ],
+    "cells": [
+      "Dutch"
+    ]
+  },
+  "minidev_single_full-42": {
+    "table_id": "formula_1-drivers",
+    "question": "Please state the reference name of the oldest German driver.",
+    "sql": "SELECT driverRef FROM drivers WHERE nationality = 'German' ORDER BY JULIANDAY(dob) ASC LIMIT 1",
+    "columns": [
+      "dob",
+      "driverref",
+      "nationality"
+    ],
+    "cells": [
+      "German"
+    ]
+  },
+  "minidev_single_full-43": {
+    "table_id": "formula_1-results",
+    "question": "From race no. 50 to 100, how many finishers have been disqualified?",
+    "sql": "SELECT SUM(IIF(time IS NOT NULL, 1, 0)) FROM results WHERE statusId = 2 AND raceID < 100 AND raceId > 50",
+    "columns": [
+      "raceid",
+      "statusid",
+      "time"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-44": {
+    "table_id": "formula_1-circuits",
+    "question": "How many times the circuits were held in Austria? Please give their location and coordinates.",
+    "sql": "SELECT DISTINCT location, lat, lng FROM circuits WHERE country = 'Austria'",
+    "columns": [
+      "country",
+      "lat",
+      "lng",
+      "location"
+    ],
+    "cells": [
+      "Austria"
+    ]
+  },
+  "minidev_single_full-45": {
+    "table_id": "superhero-publisher",
+    "question": "Give the publisher ID of Star Trek.",
+    "sql": "SELECT id FROM publisher WHERE publisher_name = 'Star Trek'",
+    "columns": [
+      "id",
+      "publisher_name"
+    ],
+    "cells": [
+      "Star Trek"
+    ]
+  },
+  "minidev_single_full-46": {
+    "table_id": "superhero-superhero",
+    "question": "What is the total number of superheroes without full name?",
+    "sql": "SELECT COUNT(id) FROM superhero WHERE full_name IS NULL",
+    "columns": [
+      "full_name",
+      "id"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-47": {
+    "table_id": "superhero-superhero",
+    "question": "Calculate the difference between Emil Blonsky's weight and Charles Chandler's weight.",
+    "sql": "SELECT ( SELECT weight_kg FROM superhero WHERE full_name LIKE 'Emil Blonsky' ) - ( SELECT weight_kg FROM superhero WHERE full_name LIKE 'Charles Chandler' ) AS CALCULATE",
+    "columns": [
+      "full_name",
+      "weight_kg"
+    ],
+    "cells": [
+      "Charles Chandler",
+      "Emil Blonsky"
+    ]
+  },
+  "minidev_single_full-48": {
+    "table_id": "superhero-superhero",
+    "question": "Calculate the average height for all superhero.",
+    "sql": "SELECT CAST(SUM(height_cm) AS REAL) / COUNT(id) FROM superhero",
+    "columns": [
+      "height_cm",
+      "id"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-49": {
+    "table_id": "codebase_community-users",
+    "question": "Which user has a higher reputation, Harlan or Jarrod Dixon?",
+    "sql": "SELECT DisplayName FROM users WHERE DisplayName IN ('Harlan', 'Jarrod Dixon') AND Reputation = ( SELECT MAX(Reputation) FROM users WHERE DisplayName IN ('Harlan', 'Jarrod Dixon') )",
+    "columns": [
+      "displayname",
+      "reputation"
+    ],
+    "cells": [
+      "Harlan",
+      "Jarrod Dixon"
+    ]
+  },
+  "minidev_single_full-50": {
+    "table_id": "codebase_community-users",
+    "question": "Please list the display names of all the users whose accounts were created in the year 2011.",
+    "sql": "SELECT DisplayName FROM users WHERE STRFTIME('%Y', CreationDate) = '2011'",
+    "columns": [
+      "creationdate",
+      "displayname"
+    ],
+    "cells": [
+      "%Y",
+      "2011"
+    ]
+  },
+  "minidev_single_full-51": {
+    "table_id": "codebase_community-users",
+    "question": "How many users last accessed the website after 2014/9/1?",
+    "sql": "SELECT COUNT(Id) FROM users WHERE date(LastAccessDate) > '2014-09-01'",
+    "columns": [
+      "id",
+      "lastaccessdate"
+    ],
+    "cells": [
+      "2014-09-01"
+    ]
+  },
+  "minidev_single_full-52": {
+    "table_id": "codebase_community-posts",
+    "question": "How many views did the post titled 'Integration of Weka and/or RapidMiner into Informatica PowerCenter/Developer' get?",
+    "sql": "SELECT ViewCount FROM posts WHERE Title = 'Integration of Weka and/or RapidMiner into Informatica PowerCenter/Developer'",
+    "columns": [
+      "title",
+      "viewcount"
+    ],
+    "cells": [
+      "Integration of Weka and/or RapidMiner into Informatica PowerCenter/Developer"
+    ]
+  },
+  "minidev_single_full-53": {
+    "table_id": "codebase_community-comments",
+    "question": "Write the contents of comments with a score of 17.",
+    "sql": "SELECT Text FROM comments WHERE Score = 17",
+    "columns": [
+      "score",
+      "text"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-54": {
+    "table_id": "codebase_community-badges",
+    "question": "How many users are awarded with more than 5 badges?",
+    "sql": "SELECT COUNT(UserId) FROM ( SELECT UserId, COUNT(Name) AS num FROM badges GROUP BY UserId ) T WHERE T.num > 5",
+    "columns": [
+      "name",
+      "num",
+      "userid"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-55": {
+    "table_id": "codebase_community-badges",
+    "question": "What is the percentage difference of student badges given during 2010 and 2011?",
+    "sql": "SELECT CAST(SUM(IIF(STRFTIME('%Y', Date) = '2010', 1, 0)) AS REAL) * 100 / COUNT(Id) - CAST(SUM(IIF(STRFTIME('%Y', Date) = '2011', 1, 0)) AS REAL) * 100 / COUNT(Id) FROM badges WHERE Name = 'Student'",
+    "columns": [
+      "date",
+      "id",
+      "name"
+    ],
+    "cells": [
+      "%Y",
+      "2010",
+      "2011",
+      "Student"
+    ]
+  },
+  "minidev_single_full-56": {
+    "table_id": "codebase_community-votes",
+    "question": "Calculate the ratio of votes in 2010 and 2011.",
+    "sql": "SELECT CAST(SUM(IIF(STRFTIME('%Y', CreationDate) = '2010', 1, 0)) AS REAL) / SUM(IIF(STRFTIME('%Y', CreationDate) = '2011', 1, 0)) FROM votes",
+    "columns": [
+      "creationdate"
+    ],
+    "cells": [
+      "%Y",
+      "2010",
+      "2011"
+    ]
+  },
+  "minidev_single_full-57": {
+    "table_id": "codebase_community-tags",
+    "question": "What is the excerpt post ID and wiki post ID of the tag named sample?",
+    "sql": "SELECT ExcerptPostId, WikiPostId FROM tags WHERE TagName = 'sample'",
+    "columns": [
+      "excerptpostid",
+      "tagname",
+      "wikipostid"
+    ],
+    "cells": [
+      "sample"
+    ]
+  },
+  "minidev_single_full-58": {
+    "table_id": "card_games-cards",
+    "question": "Which are the cards that have incredibly powerful foils.",
+    "sql": "SELECT id FROM cards WHERE cardKingdomFoilId IS NOT NULL AND cardKingdomId IS NOT NULL",
+    "columns": [
+      "cardkingdomfoilid",
+      "cardkingdomid",
+      "id"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-59": {
+    "table_id": "card_games-cards",
+    "question": "What are the borderless cards available without powerful foils?",
+    "sql": "SELECT id FROM cards WHERE borderColor = 'borderless' AND (cardKingdomId IS NULL OR cardKingdomId IS NULL)",
+    "columns": [
+      "bordercolor",
+      "cardkingdomid",
+      "id"
+    ],
+    "cells": [
+      "borderless"
+    ]
+  },
+  "minidev_single_full-60": {
+    "table_id": "card_games-cards",
+    "question": "How many cards have infinite power?",
+    "sql": "SELECT COUNT(*) FROM cards WHERE power = '*'",
+    "columns": [
+      "power"
+    ],
+    "cells": [
+      "*"
+    ]
+  },
+  "minidev_single_full-61": {
+    "table_id": "card_games-cards",
+    "question": "What is the border color of card \"Ancestor's Chosen\"?",
+    "sql": "SELECT DISTINCT borderColor FROM cards WHERE name = 'Ancestor''s Chosen'",
+    "columns": [
+      "bordercolor",
+      "name"
+    ],
+    "cells": [
+      "Ancestor's Chosen"
+    ]
+  },
+  "minidev_single_full-62": {
+    "table_id": "card_games-cards",
+    "question": "What is the percentage of borderless cards?",
+    "sql": "SELECT CAST(SUM(CASE WHEN borderColor = 'borderless' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(id) FROM cards",
+    "columns": [
+      "bordercolor",
+      "id"
+    ],
+    "cells": [
+      "borderless"
+    ]
+  },
+  "minidev_single_full-63": {
+    "table_id": "card_games-cards",
+    "question": "How many cards with original type of \"Summon - Angel\" have subtype other than \"Angel\"?",
+    "sql": "SELECT COUNT(id) FROM cards WHERE originalType = 'Summon - Angel' AND subtypes != 'Angel'",
+    "columns": [
+      "id",
+      "originaltype",
+      "subtypes"
+    ],
+    "cells": [
+      "Angel",
+      "Summon - Angel"
+    ]
+  },
+  "minidev_single_full-64": {
+    "table_id": "card_games-cards",
+    "question": "What are the cards belong to duel deck a? List the ID.",
+    "sql": "SELECT id FROM cards WHERE duelDeck = 'a'",
+    "columns": [
+      "dueldeck",
+      "id"
+    ],
+    "cells": [
+      "a"
+    ]
+  },
+  "minidev_single_full-65": {
+    "table_id": "card_games-cards",
+    "question": "What is the mana cost of cards with a normal layout, a 2003 frame version, with a black border color, and available in paper and mtgo?",
+    "sql": "SELECT manaCost FROM cards WHERE availability = 'mtgo,paper' AND borderColor = 'black' AND frameVersion = 2003 AND layout = 'normal'",
+    "columns": [
+      "availability",
+      "bordercolor",
+      "frameversion",
+      "layout",
+      "manacost"
+    ],
+    "cells": [
+      "black",
+      "mtgo,paper",
+      "normal"
+    ]
+  },
+  "minidev_single_full-66": {
+    "table_id": "card_games-cards",
+    "question": "What is the percentage of Story Spotlight cards that do not have a text box? List them by their ID.",
+    "sql": "SELECT CAST(SUM(CASE WHEN isTextless = 0 AND  isStorySpotlight = 1 THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(id) FROM cards",
+    "columns": [
+      "id",
+      "isstoryspotlight",
+      "istextless"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-67": {
+    "table_id": "card_games-foreign_data",
+    "question": "What is the language of the card with the multiverse number 149934?",
+    "sql": "SELECT language FROM foreign_data WHERE multiverseid = 149934",
+    "columns": [
+      "language",
+      "multiverseid"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-68": {
+    "table_id": "card_games-cards",
+    "question": "What proportion of cards do not have a text box with a normal layout?",
+    "sql": "SELECT CAST(SUM(CASE WHEN isTextless = 1 AND layout = 'normal' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(*) FROM cards",
+    "columns": [
+      "istextless",
+      "layout"
+    ],
+    "cells": [
+      "normal"
+    ]
+  },
+  "minidev_single_full-69": {
+    "table_id": "card_games-foreign_data",
+    "question": "Which foreign language used by \"A Pedra Fellwar\"?",
+    "sql": "SELECT DISTINCT language FROM foreign_data WHERE name = 'A Pedra Fellwar'",
+    "columns": [
+      "language",
+      "name"
+    ],
+    "cells": [
+      "A Pedra Fellwar"
+    ]
+  },
+  "minidev_single_full-70": {
+    "table_id": "card_games-cards",
+    "question": "Which card costs more converted mana, \"Serra Angel\" or \"Shrine Keeper\"?",
+    "sql": "SELECT name FROM cards WHERE name IN ('Serra Angel', 'Shrine Keeper') ORDER BY convertedManaCost DESC LIMIT 1",
+    "columns": [
+      "convertedmanacost",
+      "name"
+    ],
+    "cells": [
+      "Serra Angel",
+      "Shrine Keeper"
+    ]
+  },
+  "minidev_single_full-71": {
+    "table_id": "toxicology-bond",
+    "question": "What is the most common bond type?",
+    "sql": "SELECT T.bond_type FROM ( SELECT bond_type, COUNT(bond_id) FROM bond GROUP BY bond_type ORDER BY COUNT(bond_id) DESC LIMIT 1 ) AS T",
+    "columns": [
+      "bond_id",
+      "bond_type"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-72": {
+    "table_id": "toxicology-atom",
+    "question": "Please list top three elements of the toxicology of the molecule TR000 in alphabetical order.",
+    "sql": "SELECT DISTINCT T.element FROM atom AS T WHERE T.molecule_id = 'TR000' ORDER BY T.element LIMIT 3",
+    "columns": [
+      "element",
+      "molecule_id"
+    ],
+    "cells": [
+      "TR000"
+    ]
+  },
+  "minidev_single_full-73": {
+    "table_id": "toxicology-bond",
+    "question": "What is the percentage of double bonds in the molecule TR008? Please provide your answer as a percentage with five decimal places.",
+    "sql": "SELECT ROUND(CAST(COUNT(CASE WHEN T.bond_type = '=' THEN T.bond_id ELSE NULL END) AS REAL) * 100 / COUNT(T.bond_id),5) FROM bond AS T WHERE T.molecule_id = 'TR008'",
+    "columns": [
+      "bond_id",
+      "bond_type",
+      "molecule_id"
+    ],
+    "cells": [
+      "=",
+      "TR008"
+    ]
+  },
+  "minidev_single_full-74": {
+    "table_id": "toxicology-molecule",
+    "question": "What is the percentage of molecules that are carcinogenic? Please provide your answer as a percentage with three decimal places.",
+    "sql": "SELECT ROUND(CAST(COUNT(CASE WHEN T.label = '+' THEN T.molecule_id ELSE NULL END) AS REAL) * 100 / COUNT(T.molecule_id),3) FROM molecule t",
+    "columns": [
+      "label",
+      "molecule_id"
+    ],
+    "cells": [
+      "+"
+    ]
+  },
+  "minidev_single_full-75": {
+    "table_id": "toxicology-atom",
+    "question": "How much of the hydrogen in molecule TR206 is accounted for? Please provide your answer as a percentage with four decimal places.",
+    "sql": "SELECT ROUND(CAST(COUNT(CASE WHEN T.element = 'h' THEN T.atom_id ELSE NULL END) AS REAL) * 100 / COUNT(T.atom_id),4) FROM atom AS T WHERE T.molecule_id = 'TR206'",
+    "columns": [
+      "atom_id",
+      "element",
+      "molecule_id"
+    ],
+    "cells": [
+      "TR206",
+      "h"
+    ]
+  },
+  "minidev_single_full-76": {
+    "table_id": "toxicology-bond",
+    "question": "Which bond type accounted for the majority of the bonds found in molecule TR010 and state whether or not this molecule is carcinogenic?",
+    "sql": "SELECT T.bond_type FROM ( SELECT T1.bond_type, COUNT(T1.molecule_id) FROM bond AS T1  WHERE T1.molecule_id = 'TR010' GROUP BY T1.bond_type ORDER BY COUNT(T1.molecule_id) DESC LIMIT 1 ) AS T",
+    "columns": [
+      "bond_type",
+      "molecule_id"
+    ],
+    "cells": [
+      "TR010"
+    ]
+  },
+  "minidev_single_full-77": {
+    "table_id": "toxicology-connected",
+    "question": "How many connections does the atom 19 have?",
+    "sql": "SELECT COUNT(T.bond_id) FROM connected AS T WHERE SUBSTR(T.atom_id, -2) = '19'",
+    "columns": [
+      "atom_id",
+      "bond_id"
+    ],
+    "cells": [
+      "19"
+    ]
+  },
+  "minidev_single_full-78": {
+    "table_id": "toxicology-atom",
+    "question": "List all the elements of the toxicology of the molecule \"TR004\".",
+    "sql": "SELECT DISTINCT T.element FROM atom AS T WHERE T.molecule_id = 'TR004'",
+    "columns": [
+      "element",
+      "molecule_id"
+    ],
+    "cells": [
+      "TR004"
+    ]
+  },
+  "minidev_single_full-79": {
+    "table_id": "california_schools-frpm",
+    "question": "What is the eligible free rate of the 10th and 11th schools with the highest enrolment for students in grades 1 through 12?",
+    "sql": "SELECT CAST(`Free Meal Count (K-12)` AS REAL) / `Enrollment (K-12)` FROM frpm ORDER BY `Enrollment (K-12)` DESC LIMIT 9, 2",
+    "columns": [
+      "enrollment (k-12)",
+      "free meal count (k-12)"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-80": {
+    "table_id": "california_schools-schools",
+    "question": "What is the monthly average number of schools that opened in Alameda County under the jurisdiction of the Elementary School District in 1980?",
+    "sql": "SELECT CAST(COUNT(School) AS REAL) / 12 FROM schools WHERE DOC = 52 AND County = 'Alameda' AND strftime('%Y', OpenDate) = '1980'",
+    "columns": [
+      "county",
+      "doc",
+      "opendate",
+      "school"
+    ],
+    "cells": [
+      "%Y",
+      "1980",
+      "Alameda"
+    ]
+  },
+  "minidev_single_full-81": {
+    "table_id": "california_schools-schools",
+    "question": "What is the ratio of merged Unified School District schools in Orange County to merged Elementary School District schools?",
+    "sql": "SELECT CAST(SUM(CASE WHEN DOC = 54 THEN 1 ELSE 0 END) AS REAL) / SUM(CASE WHEN DOC = 52 THEN 1 ELSE 0 END) FROM schools WHERE StatusType = 'Merged' AND County = 'Orange'",
+    "columns": [
+      "county",
+      "doc",
+      "statustype"
+    ],
+    "cells": [
+      "Merged",
+      "Orange"
+    ]
+  },
+  "minidev_single_full-82": {
+    "table_id": "california_schools-schools",
+    "question": "Between San Diego and Santa Barbara, which county offers the most number of schools that does not offer physical building? Indicate the amount.",
+    "sql": "SELECT County, COUNT(Virtual) FROM schools WHERE (County = 'San Diego' OR County = 'Santa Barbara') AND Virtual = 'F' GROUP BY County ORDER BY COUNT(Virtual) DESC LIMIT 1",
+    "columns": [
+      "county",
+      "virtual"
+    ],
+    "cells": [
+      "F",
+      "San Diego",
+      "Santa Barbara"
+    ]
+  },
+  "minidev_single_full-83": {
+    "table_id": "california_schools-schools",
+    "question": "What is the grade span offered in the school with the highest longitude?",
+    "sql": "SELECT GSoffered FROM schools ORDER BY ABS(longitude) DESC LIMIT 1",
+    "columns": [
+      "gsoffered",
+      "longitude"
+    ],
+    "cells": []
+  },
+  "minidev_single_full-84": {
+    "table_id": "financial-loan",
+    "question": "What is the percentage of loan amount that has been fully paid with no issue.",
+    "sql": "SELECT (CAST(SUM(CASE WHEN status = 'A' THEN amount ELSE 0 END) AS REAL) * 100) / SUM(amount) FROM loan",
+    "columns": [
+      "amount",
+      "status"
+    ],
+    "cells": [
+      "A"
+    ]
+  },
+  "minidev_single_full-85": {
+    "table_id": "financial-loan",
+    "question": "For loan amount less than USD100,000, what is the percentage of accounts that is still running with no issue.",
+    "sql": "SELECT CAST(SUM(status = 'C') AS REAL) * 100 / COUNT(account_id) FROM loan WHERE amount < 100000",
+    "columns": [
+      "account_id",
+      "amount",
+      "status"
+    ],
+    "cells": [
+      "C"
+    ]
+  }
+}

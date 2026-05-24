@@ -1,0 +1,16 @@
+{
+    "n_iter": 0.6627906976744186,
+    "init_prompt_token_count": 1628.4651162790697,
+    "total_token_count": 1767.6976744186047,
+    "accuracy": 0.13953488372093023,
+    "model_name": "gpt-3.5-turbo-0125",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "bird",
+    "agent_type": "PyReAct",
+    "top_k": 5,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "minidev_single_full"
+}

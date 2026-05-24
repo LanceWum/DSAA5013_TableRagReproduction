@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.616279069767442,
+    "init_prompt_token_count": 5109.616279069767,
+    "total_token_count": 19822.488372093023,
+    "accuracy": 0.45348837209302323,
+    "model_name": "deepseek-chat",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "bird",
+    "agent_type": "RandSampling",
+    "top_k": 30,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "minidev_single_full"
+}

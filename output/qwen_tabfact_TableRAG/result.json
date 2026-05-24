@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.91,
+    "init_prompt_token_count": 700.5,
+    "total_token_count": 4085.61,
+    "accuracy": 0.55,
+    "model_name": "qwen/qwen3.6-27b",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "tabfact",
+    "agent_type": "TableRAG",
+    "top_k": 5,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "test"
+}

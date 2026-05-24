@@ -1,0 +1,20 @@
+{
+    "model_name": "deepseek-chat",
+    "agent_type": "ReadSchema",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "log_dir": "output/repro_bird_ReadSchema",
+    "db_dir": "db/bird_minidev_single_full",
+    "top_k": 5,
+    "sr": 0,
+    "max_encode_cell": 1000,
+    "stop_at": -1,
+    "resume_from": 0,
+    "load_exist": false,
+    "n_worker": 4,
+    "verbose": false,
+    "task": "bird",
+    "config_path": "output/repro_bird_ReadSchema/config.json",
+    "dataset_path": "data/bird/minidev_single_full.jsonl",
+    "sc": 1
+}

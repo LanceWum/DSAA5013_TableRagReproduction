@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.2325581395348837,
+    "init_prompt_token_count": 2113.6744186046512,
+    "total_token_count": 7127.441860465116,
+    "accuracy": 0.32558139534883723,
+    "model_name": "gpt-3.5-turbo-0125",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "bird",
+    "agent_type": "TableSampling",
+    "top_k": 30,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "minidev_single_full"
+}

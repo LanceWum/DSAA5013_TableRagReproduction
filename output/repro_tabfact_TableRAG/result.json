@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.74,
+    "init_prompt_token_count": 766.08,
+    "total_token_count": 4145.53,
+    "accuracy": 0.69,
+    "model_name": "deepseek-chat",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "tabfact",
+    "agent_type": "TableRAG",
+    "top_k": 5,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "test"
+}

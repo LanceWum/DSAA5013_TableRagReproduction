@@ -1,0 +1,20 @@
+{
+    "model_name": "qwen/qwen3.6-27b",
+    "agent_type": "ReadSchema",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "log_dir": "output/qwen_tabfact_ReadSchema",
+    "db_dir": "db/tabfact_test",
+    "top_k": 5,
+    "sr": 0,
+    "max_encode_cell": 1000,
+    "stop_at": 100,
+    "resume_from": 0,
+    "load_exist": true,
+    "n_worker": 2,
+    "verbose": false,
+    "task": "tabfact",
+    "config_path": "output/qwen_tabfact_ReadSchema/config.json",
+    "dataset_path": "data/tabfact/test.jsonl",
+    "sc": 1
+}

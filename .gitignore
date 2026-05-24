@@ -1,0 +1,41 @@
+# Byte-compiled / Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# uv / virtualenvs
+.venv/
+venv/
+*.egg-info/
+
+# IDE / editor
+.idea/
+.vscode/
+.DS_Store
+
+# Local environment files (never commit API keys)
+.env
+.env.*
+*.key
+
+# Datasets that are too large for GitHub (regenerate via *_transform/)
+data/bird/*.jsonl
+data/tabfact/*.jsonl
+db/
+
+# Per-sample log files (regeneratable; only summary results.json are kept)
+output/**/log/
+
+# Raw upstream sources for the dataset converters (not redistributable)
+Bird_transform/data/
+Bird_transform/output/
+TabFact_transform/data/
+TabFact_transform/output/
+
+# OS / archives
+*.tar.gz
+*.zip
+
+# Release / staging artefacts
+.release_staging/

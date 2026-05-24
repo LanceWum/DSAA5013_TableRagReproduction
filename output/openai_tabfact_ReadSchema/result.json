@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.37,
+    "init_prompt_token_count": 452.97,
+    "total_token_count": 1993.69,
+    "accuracy": 0.51,
+    "model_name": "gpt-3.5-turbo-0125",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "tabfact",
+    "agent_type": "ReadSchema",
+    "top_k": 5,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "test"
+}

@@ -1,0 +1,16 @@
+{
+    "n_iter": 3.6627906976744184,
+    "init_prompt_token_count": 656.6279069767442,
+    "total_token_count": 4060.8720930232557,
+    "accuracy": 0.43023255813953487,
+    "model_name": "qwen/qwen3.6-27b",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "task": "bird",
+    "agent_type": "ReadSchema",
+    "top_k": 5,
+    "max_encode_cell": 1000,
+    "sr": 0,
+    "sc": 1,
+    "data": "minidev_single_full"
+}

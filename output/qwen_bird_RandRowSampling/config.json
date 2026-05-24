@@ -1,0 +1,20 @@
+{
+    "model_name": "qwen/qwen3.6-27b",
+    "agent_type": "RandSampling",
+    "retrieve_mode": "embed",
+    "embed_model_name": "text-embedding-3-large",
+    "log_dir": "output/qwen_bird_RandRowSampling",
+    "db_dir": "db/bird_minidev_single_full",
+    "top_k": 30,
+    "sr": 0,
+    "max_encode_cell": 1000,
+    "stop_at": -1,
+    "resume_from": 0,
+    "load_exist": true,
+    "n_worker": 2,
+    "verbose": false,
+    "task": "bird",
+    "config_path": "output/qwen_bird_RandRowSampling/config.json",
+    "dataset_path": "data/bird/minidev_single_full.jsonl",
+    "sc": 1
+}

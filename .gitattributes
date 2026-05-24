@@ -1,0 +1,13 @@
+# Treat all script and report files as text with LF line endings
+*.py    text eol=lf
+*.sh    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.txt   text eol=lf
+*.toml  text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+
+# Mark large data artefacts (in case someone re-adds them) for LFS
+data/bird/*.jsonl    filter=lfs diff=lfs merge=lfs -text
+data/tabfact/*.jsonl filter=lfs diff=lfs merge=lfs -text
